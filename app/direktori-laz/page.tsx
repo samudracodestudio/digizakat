@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import Pagination from '../../components/Pagination';
 
 const LazMap = dynamic(() => import('../../components/LazMap'), {
   ssr: false,
@@ -160,6 +161,29 @@ export default function DirektoriLazPage() {
     });
     return counts;
   }, [lazList]);
+
+  // Pagination direktori LAZ (18 kartu per halaman — kelipatan 2 & 3 kolom)
+  const LAZ_PAGE_SIZE = 18;
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedSkala, selectedProvinsi]);
+
+  const paginatedLaz = useMemo(() => {
+    const start = (currentPage - 1) * LAZ_PAGE_SIZE;
+    return filteredLaz.slice(start, start + LAZ_PAGE_SIZE);
+  }, [filteredLaz, currentPage]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    const el = document.getElementById('daftar-laz');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
@@ -359,7 +383,7 @@ export default function DirektoriLazPage() {
       </section>
 
       {/* 5. MAIN DIRECTORY GRID / TABLE */}
-      <main className="flex-1 w-full mx-auto px-4 sm:px-6 md:px-[10%] py-8">
+      <main id="daftar-laz" className="flex-1 w-full mx-auto px-4 sm:px-6 md:px-[10%] py-8 scroll-mt-24">
         
         {isLoading ? (
           <div className="text-center py-16 space-y-3">
@@ -385,8 +409,9 @@ export default function DirektoriLazPage() {
             </button>
           </div>
         ) : (
+          <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredLaz.map((laz) => {
+            {paginatedLaz.map((laz) => {
               const isNasional = laz.skala === 'Nasional';
               const isProvinsi = laz.skala === 'Provinsi';
 
@@ -507,6 +532,15 @@ export default function DirektoriLazPage() {
                 </div>
               );
             })}
+          </div>
+
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredLaz.length}
+            pageSize={LAZ_PAGE_SIZE}
+            onPageChange={handlePageChange}
+            itemLabel="lembaga"
+          />
           </div>
         )}
 

@@ -29,6 +29,7 @@ import {
   Calculator
 } from 'lucide-react';
 import { LAZItem, OPZPost, EncyclopediaEntry, SAMPLE_POSTS, SAMPLE_ENCYCLOPEDIA } from '../data/types';
+import Pagination from '../components/Pagination';
 
 function InstagramIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
@@ -187,6 +188,29 @@ export default function HomePage() {
   const headlinePost = top4Posts[activeHeadlineIndex] || filteredPosts[0] || postsList[0];
   // Sub-cards (3 berita lain dari top 4 selain headlinePost, atau semua 4 berita dengan indikator aktif)
   const secondaryPosts = filteredPosts.slice(4);
+
+  // Pagination untuk daftar berita (10 berita per halaman)
+  const NEWS_PAGE_SIZE = 10;
+  const [newsPage, setNewsPage] = useState(1);
+
+  useEffect(() => {
+    setNewsPage(1);
+  }, [selectedCategory, searchQuery]);
+
+  const paginatedSecondaryPosts = useMemo(() => {
+    const start = (newsPage - 1) * NEWS_PAGE_SIZE;
+    return secondaryPosts.slice(start, start + NEWS_PAGE_SIZE);
+  }, [secondaryPosts, newsPage]);
+
+  const handleNewsPageChange = (page: number) => {
+    setNewsPage(page);
+    const el = document.getElementById('liputan-khusus');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-sans">
@@ -453,7 +477,7 @@ export default function HomePage() {
             )}
 
             {/* DAFTAR BERITA SUB-HEADLINE (LIST HORIZONTAL ALA TEMPO) */}
-            <section className="space-y-6">
+            <section id="liputan-khusus" className="space-y-6 scroll-mt-28">
               <div className="border-b-2 border-slate-900 pb-1.5 flex items-center justify-between">
                 <h2 className="text-base font-semibold text-slate-900 uppercase tracking-wide">
                   LIPUTAN KHUSUS & PROGRAM GERAKAN
@@ -464,7 +488,7 @@ export default function HomePage() {
               </div>
 
               <div className="divide-y divide-slate-200 space-y-6">
-                {secondaryPosts.map((post) => (
+                {paginatedSecondaryPosts.map((post) => (
                   <article key={post.id} className="pt-6 first:pt-0 group">
                     <div className="grid grid-cols-12 gap-5 items-start">
                       
@@ -537,6 +561,14 @@ export default function HomePage() {
                   </article>
                 ))}
               </div>
+
+              <Pagination
+                currentPage={newsPage}
+                totalItems={secondaryPosts.length}
+                pageSize={NEWS_PAGE_SIZE}
+                onPageChange={handleNewsPageChange}
+                itemLabel="rilis berita"
+              />
             </section>
 
             {/* KHAZANAH & ENSIKLOPEDI FIQH ZAKAT (MODULAR BOX ALA EDITORIAL) */}
@@ -806,8 +838,8 @@ export default function HomePage() {
               )}
 
               {/* List Berita Lainnya */}
-              <div className="divide-y divide-slate-200 bg-white border border-slate-200 rounded-xl p-3">
-                {secondaryPosts.map((post) => (
+              <div id="liputan-khusus-mobile" className="divide-y divide-slate-200 bg-white border border-slate-200 rounded-xl p-3">
+                {paginatedSecondaryPosts.map((post) => (
                   <a 
                     key={post.id} 
                     href={post.source_url} 
@@ -827,6 +859,20 @@ export default function HomePage() {
                     </div>
                   </a>
                 ))}
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl px-3 pb-4">
+                <Pagination
+                  currentPage={newsPage}
+                  totalItems={secondaryPosts.length}
+                  pageSize={NEWS_PAGE_SIZE}
+                  onPageChange={(page) => {
+                    setNewsPage(page);
+                    const el = document.getElementById('liputan-khusus-mobile');
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  itemLabel="rilis"
+                />
               </div>
             </div>
           )}
