@@ -619,28 +619,69 @@ export default function HomePage() {
 
 
           {/* ----------------------------------------------------------- */}
-          {/* KOLOM KANAN (3 Kolom = 25%): ARTIKEL TERBARU ALA TEMPO       */}
+          {/* KOLOM KANAN (3 Kolom = 25%): BANNER CEK OPZ + TERBARU       */}
           {/* ----------------------------------------------------------- */}
-          <aside className="col-span-3 space-y-6">
-            
-            {/* WIDGET ARTIKEL TERBARU PERSIS TAMPILAN TEMPO */}
-            <div className="bg-white pb-5">
-              <h3 className="text-sm font-semibold text-slate-950 uppercase tracking-tight mb-4 border-b border-slate-900 pb-1.5">
-                ARTIKEL TERBARU
-              </h3>
+          <aside className="col-span-3 space-y-6 self-stretch">
+
+            {/* BANNER KOTAK CEK LEGALITAS / DIREKTORI OPZ */}
+            <Link
+              id="direktori-laz"
+              href="/direktori-laz"
+              className="group relative block rounded-2xl overflow-hidden bg-gradient-to-br from-[#1e1b4b] via-[#382f6e] to-[#5a4ea4] p-5 text-white shadow-sm hover:shadow-md transition"
+            >
+              <div className="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-[#31c0c6]/20 blur-xl pointer-events-none" />
+              <div className="absolute -left-6 -bottom-6 w-24 h-24 rounded-full bg-white/10 blur-xl pointer-events-none" />
+
+              <div className="relative space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-white/15 text-teal-200 border border-white/15">
+                    <ShieldCheck className="w-3 h-3 text-[#31c0c6]" />
+                    SIMZAT Kemenag RI
+                  </span>
+                  <Building2 className="w-4 h-4 text-white/70 group-hover:text-[#31c0c6] transition" />
+                </div>
+
+                <div>
+                  <h3 className="text-base font-bold leading-snug tracking-tight">
+                    Cek Legalitas &amp; Direktori {activeLazCount > 0 ? `${activeLazCount} ` : ''}LAZ Resmi
+                  </h3>
+                  <p className="text-[11px] text-slate-200/90 mt-1.5 leading-relaxed">
+                    Telusuri peta sebaran, nomor SK Kemenag, kantor cabang, dan status anggota FOZ seluruh Indonesia.
+                  </p>
+                </div>
+
+                <div className="pt-1">
+                  <span className="inline-flex items-center gap-1.5 w-full justify-center px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#31c0c6] group-hover:bg-[#27a8ae] text-slate-950 transition shadow-xs">
+                    <span>Cek Direktori OPZ</span>
+                    <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </span>
+                </div>
+              </div>
+            </Link>
+
+            {/* WIDGET ARTIKEL TERBARU (MAKS 10 & STICKY MENGIKUTI SCROLL) */}
+            <div className="bg-white pb-4 sticky top-28">
+              <div className="flex items-center justify-between mb-3 border-b border-slate-900 pb-1.5">
+                <h3 className="text-sm font-semibold text-slate-950 uppercase tracking-tight">
+                  ARTIKEL TERBARU
+                </h3>
+                <span className="text-[10px] font-medium text-slate-400">
+                  10 terkini
+                </span>
+              </div>
 
               <div className="divide-y divide-slate-100">
-                {filteredPosts.map((post) => (
+                {filteredPosts.slice(0, 10).map((post) => (
                   <a 
                     key={post.id} 
                     href={post.source_url} 
                     target="_blank" 
                     rel="noopener noreferrer" 
-                    className="py-3 first:pt-0 group cursor-pointer block"
+                    className="py-2.5 first:pt-0 group cursor-pointer block"
                   >
                     <div className="flex items-start gap-2.5">
                       {/* Thumbnail Kotak Persegi Kecil */}
-                      <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-slate-100 shrink-0 shadow-xs">
+                      <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-100 shrink-0 shadow-xs">
                         <SafeImage 
                           src={post.image_url} 
                           alt={post.title} 
@@ -653,84 +694,13 @@ export default function HomePage() {
                         <h4 className="text-xs font-semibold text-slate-900 group-hover:text-[#5a4ea4] transition leading-snug line-clamp-2">
                           {post.title}
                         </h4>
-                        <span className="text-[10px] text-slate-400 mt-1 block">
+                        <span className="text-[10px] text-slate-400 mt-0.5 block">
                           {post.published_at}
                         </span>
                       </div>
                     </div>
                   </a>
                 ))}
-              </div>
-            </div>
-
-            {/* DIREKTORI LAZ RESMI (KOMPAK & STICKY) */}
-            <div id="direktori-laz" className="bg-slate-50/80 rounded-2xl border border-slate-200 p-4 sticky top-24 shadow-xs">
-              <div className="flex items-center justify-between mb-3 border-b border-slate-200 pb-2.5">
-                <h3 className="text-xs font-semibold text-slate-950 uppercase tracking-tight flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-[#5a4ea4]" /> DIREKTORI {activeLazCount > 0 ? `${activeLazCount} ` : ''}LAZ
-                </h3>
-                <span className="text-[10px] font-semibold bg-[#f2f0fa] text-[#433880] px-2.5 py-0.5 rounded-full border border-[#d6d0ee]">
-                  {filteredLaz.length}
-                </span>
-              </div>
-
-              {/* Filter Skala Ringkas */}
-              <select
-                value={selectedSkala}
-                onChange={(e) => setSelectedSkala(e.target.value)}
-                className="w-full text-[11px] bg-white border border-slate-200 rounded-xl p-2 font-medium mb-2.5 focus:outline-none focus:border-[#5a4ea4] shadow-xs"
-              >
-                <option value="Semua">Semua Skala</option>
-                <option value="Nasional">Nasional (62)</option>
-                <option value="Provinsi">Provinsi (49)</option>
-                <option value="Kabupaten/Kota">Kab/Kota (107)</option>
-              </select>
-
-              {/* Daftar LAZ */}
-              <div className="divide-y divide-slate-100 max-h-[460px] overflow-y-auto pr-1 space-y-1">
-                {loadingLaz ? (
-                  <div className="py-6 text-center text-xs text-slate-400">Memuat data...</div>
-                ) : filteredLaz.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-400">Tidak ditemukan.</div>
-                ) : (
-                  filteredLaz.map((laz) => (
-                    <div key={laz.no} className="py-2.5 px-2 rounded-xl hover:bg-white transition group">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h4 
-                            onClick={() => setActiveLazDetail(laz)}
-                            className="text-xs font-semibold text-slate-900 group-hover:text-[#5a4ea4] transition leading-snug cursor-pointer line-clamp-1"
-                          >
-                            {laz.name}
-                          </h4>
-                          <span className="text-[10px] text-slate-400 block mt-0.5 truncate">
-                            {laz.skala} • {laz.provinsi}
-                          </span>
-                        </div>
-                        <a
-                          href={laz.donation_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[10px] font-semibold text-[#1d8286] bg-[#eaf9fa] hover:bg-[#d5f5f7] px-2.5 py-1 rounded-lg shrink-0 border border-[#cbfbf1] transition shadow-xs"
-                        >
-                          Donasi ↗
-                        </a>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className="mt-3 pt-2 border-t border-slate-200 flex items-center justify-between text-[11px]">
-                <Link
-                  href="/direktori-laz"
-                  className="font-semibold text-[#5a4ea4] hover:underline flex items-center gap-1"
-                >
-                  Buka Halaman Lengkap ↗
-                </Link>
-                <span className="text-[10px] text-slate-400">
-                  SIMZAT Kemenag
-                </span>
               </div>
             </div>
 
