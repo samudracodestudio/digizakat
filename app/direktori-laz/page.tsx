@@ -177,13 +177,28 @@ export default function DirektoriLazPage() {
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
     const el = document.getElementById('daftar-laz');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior, block: 'start' });
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior });
     }
   };
+
+  // Tutup modal / lightbox dengan tombol Escape (lapisan teratas lebih dulu)
+  useEffect(() => {
+    if (!previewLogo && !activeLazDetail) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (previewLogo) setPreviewLogo(null);
+        else if (activeLazDetail) setActiveLazDetail(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewLogo, activeLazDetail]);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
@@ -239,7 +254,7 @@ export default function DirektoriLazPage() {
               placeholder="Ketik nama LAZ, kota, atau provinsi..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 focus:border-[#5a4ea4] rounded-full focus:outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 focus:border-[#5a4ea4] rounded-full focus:outline-none transition-colors duration-150"
             />
           </div>
 
@@ -550,11 +565,14 @@ export default function DirektoriLazPage() {
       {activeLazDetail && (
         <div
           onClick={() => setActiveLazDetail(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+          className="ux-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Detail ${activeLazDetail.name}`}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-200"
+            className="ux-modal-panel bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
           >
             
             {/* Modal Header */}
@@ -599,8 +617,10 @@ export default function DirektoriLazPage() {
                 </div>
               </div>
               <button 
+                type="button"
+                aria-label="Tutup detail LAZ"
                 onClick={() => setActiveLazDetail(null)}
-                className="text-white/70 hover:text-white p-1 hover:bg-white/10 rounded-lg transition shrink-0"
+                className="ux-press tap-target text-white/70 hover:text-white p-1 hover:bg-white/10 rounded-lg shrink-0 cursor-pointer"
               >
                 ✕
               </button>
@@ -737,11 +757,14 @@ export default function DirektoriLazPage() {
       {previewLogo && (
         <div
           onClick={() => setPreviewLogo(null)}
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in duration-150 cursor-pointer"
+          className="ux-modal-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs cursor-pointer"
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Logo ${previewLogo.name}`}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 animate-in zoom-in-95 duration-150 cursor-default"
+            className="ux-modal-panel bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 cursor-default"
           >
             <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
               <h4 className="text-sm font-semibold text-slate-900 truncate">
@@ -749,8 +772,9 @@ export default function DirektoriLazPage() {
               </h4>
               <button
                 type="button"
+                aria-label="Tutup preview logo"
                 onClick={() => setPreviewLogo(null)}
-                className="text-slate-400 hover:text-slate-700 p-1 hover:bg-slate-100 rounded-lg transition cursor-pointer shrink-0"
+                className="ux-press tap-target text-slate-400 hover:text-slate-700 p-1 hover:bg-slate-100 rounded-lg cursor-pointer shrink-0"
               >
                 ✕
               </button>

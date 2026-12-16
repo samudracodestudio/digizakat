@@ -173,16 +173,34 @@ export default function HomePage() {
     return filteredPosts.slice(0, 4);
   }, [filteredPosts]);
 
-  // Auto-roll headline tiap 10 detik
+  const [isHeadlinePaused, setIsHeadlinePaused] = useState(false);
+
+  // Auto-roll headline tiap 10 detik (otomatis jeda saat hover atau prefers-reduced-motion)
   useEffect(() => {
-    if (top4Posts.length <= 1) return;
+    if (top4Posts.length <= 1 || isHeadlinePaused) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
 
     const interval = setInterval(() => {
       setActiveHeadlineIndex((prev) => (prev + 1) % top4Posts.length);
     }, 10000);
 
     return () => clearInterval(interval);
-  }, [top4Posts.length]);
+  }, [top4Posts.length, isHeadlinePaused]);
+
+  // Tutup modal dengan tombol Escape (Jakob's Law)
+  useEffect(() => {
+    if (!showCalculator && !activeLazDetail) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showCalculator) setShowCalculator(false);
+        else if (activeLazDetail) setActiveLazDetail(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showCalculator, activeLazDetail]);
 
   // Headline item yang sedang aktif di-rolling
   const headlinePost = top4Posts[activeHeadlineIndex] || filteredPosts[0] || postsList[0];
@@ -204,11 +222,13 @@ export default function HomePage() {
 
   const handleNewsPageChange = (page: number) => {
     setNewsPage(page);
+    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
     const el = document.getElementById('liputan-khusus');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior, block: 'start' });
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior });
     }
   };
 
@@ -281,7 +301,7 @@ export default function HomePage() {
               placeholder="Cari program, LAZ, fiqh nisab, atau kota..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 focus:border-[#5a4ea4] rounded-full focus:outline-none transition-all"
+              className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 focus:border-[#5a4ea4] rounded-full focus:outline-none transition-colors duration-150"
             />
           </div>
 
@@ -289,7 +309,7 @@ export default function HomePage() {
           <div className="hidden md:flex items-center gap-2">
             <Link
               href="/direktori-laz"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-[#f2f0fa] hover:bg-[#e4e0f5] text-[#382f6e] border border-[#d6d0ee] transition"
+              className="ux-press inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-[#f2f0fa] hover:bg-[#e4e0f5] text-[#382f6e] border border-[#d6d0ee]"
             >
               <Building2 className="w-3.5 h-3.5 text-[#5a4ea4]" />
               <span>Direktori {activeLazCount > 0 ? `${activeLazCount} ` : ''}LAZ</span>
@@ -366,20 +386,25 @@ export default function HomePage() {
             
             {/* BERITA UTAMA / HEADLINE EDITORIAL (FOKUS ALA TEMPO DENGAN ROLLING 4 TERBARU) */}
             {headlinePost && (
-              <section className="border-b border-slate-200 pb-8">
+              <section
+                className="border-b border-slate-200 pb-8"
+                onMouseEnter={() => setIsHeadlinePaused(true)}
+                onMouseLeave={() => setIsHeadlinePaused(false)}
+              >
                 
                 <a 
+                  key={headlinePost.id}
                   href={headlinePost.source_url} 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="group block cursor-pointer"
+                  className="ux-headline-swap group block cursor-pointer"
                 >
                   {/* Foto Utama Besar Dominan */}
                   <div className="relative h-[420px] w-full rounded-2xl overflow-hidden bg-slate-100 shadow-sm">
                     <SafeImage 
                       src={headlinePost.image_url} 
                       alt={headlinePost.title} 
-                      className="object-cover group-hover:scale-101 transition duration-500" 
+                      className="object-cover group-hover:scale-101 transition-transform duration-300 ease-out" 
                       priority
                     />
                     <div className="absolute bottom-3 left-4 text-[11px] font-semibold text-white/95 drop-shadow-md tracking-wider uppercase bg-black/40 backdrop-blur-xs px-2.5 py-1 rounded-lg">
@@ -388,7 +413,7 @@ export default function HomePage() {
                   </div>
 
                   {/* Judul Headline Besar Bold */}
-                  <h1 className="mt-4 text-3xl sm:text-4xl font-semibold text-slate-950 group-hover:text-[#5a4ea4] transition leading-tight tracking-tight">
+                  <h1 className="mt-4 text-3xl sm:text-4xl font-semibold text-slate-950 group-hover:text-[#5a4ea4] transition-colors duration-150 leading-tight tracking-tight">
                     {headlinePost.title}
                   </h1>
 
@@ -406,7 +431,7 @@ export default function HomePage() {
                         href={headlinePost.instagram_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg border border-rose-200 transition"
+                        className="ux-press text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg border border-rose-200"
                       >
                         <InstagramIcon className="w-3.5 h-3.5" /> <span>Instagram Resmi</span>
                       </a>
@@ -421,7 +446,7 @@ export default function HomePage() {
                     href={headlinePost.source_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#31c0c6] hover:bg-[#259fa4] text-white font-semibold text-xs shadow-xs hover:shadow transition"
+                    className="ux-press inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#31c0c6] hover:bg-[#259fa4] text-white font-semibold text-xs shadow-xs hover:shadow"
                   >
                     <span>Baca Rilis Selengkapnya</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -916,8 +941,17 @@ export default function HomePage() {
       {/* 4. MODAL KALKULATOR ZAKAT (RINGKAS & EDUKATIF)                  */}
       {/* ============================================================== */}
       {showCalculator && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div
+          onClick={() => setShowCalculator(false)}
+          className="ux-modal-backdrop fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Kalkulator Zakat Penghasilan"
+            onClick={(e) => e.stopPropagation()}
+            className="ux-modal-panel bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+          >
             
             <div className="p-4 bg-gradient-to-r from-[#433880] to-[#5a4ea4] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -925,8 +959,10 @@ export default function HomePage() {
                 <h3 className="font-semibold text-sm">Kalkulator Zakat Penghasilan</h3>
               </div>
               <button 
+                type="button"
+                aria-label="Tutup kalkulator zakat"
                 onClick={() => setShowCalculator(false)}
-                className="text-white/80 hover:text-white p-1 rounded-lg"
+                className="ux-press tap-target text-white/80 hover:text-white p-1 rounded-lg hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1024,14 +1060,25 @@ export default function HomePage() {
       {/* 5. MODAL PROFIL LAZ (TERVERIFIKASI & LENGKAP)                   */}
       {/* ============================================================== */}
       {activeLazDetail && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div
+          onClick={() => setActiveLazDetail(null)}
+          className="ux-modal-backdrop fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Profil ${activeLazDetail.name}`}
+            onClick={(e) => e.stopPropagation()}
+            className="ux-modal-panel bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+          >
             
             {/* Header Modal */}
             <div className="p-5 bg-gradient-to-r from-[#433880] to-[#5a4ea4] text-white relative">
               <button 
+                type="button"
+                aria-label="Tutup profil LAZ"
                 onClick={() => setActiveLazDetail(null)}
-                className="absolute top-4 right-4 text-white/80 hover:text-white p-1 rounded-full hover:bg-white/10 transition"
+                className="ux-press tap-target absolute top-4 right-4 text-white/80 hover:text-white p-1 rounded-full hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>

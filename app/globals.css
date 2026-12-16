@@ -15,6 +15,14 @@
 :root {
   --background: #ffffff;
   --foreground: #0f172a;
+
+  /* Named motion tokens (charles-ux-animation) */
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-fast: 150ms;
+  --dur-swap: 200ms;
+  --dur-modal-in: 220ms;
+  --dur-modal-out: 160ms;
 }
 
 body {
@@ -74,4 +82,86 @@ body {
 
 .map-zoomed-out .digizakat-pin-dot .pin-single-count {
   display: inline;
+}
+
+/* ============================================================
+   UX & Motion Utilities (charles-ux-animation)
+   ============================================================ */
+
+/* Tactile press feedback for buttons, chips, and compact controls */
+.ux-press {
+  transition-property: transform, background-color, border-color, color, box-shadow;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-out);
+}
+.ux-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Fitts's law: expand hit area to at least 44x44px without changing visual size */
+.tap-target {
+  position: relative;
+}
+.tap-target::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  translate: -50% -50%;
+}
+
+/* Modal & Lightbox entrance (paired backdrop + panel, 220ms ease-out from scale 0.97) */
+@keyframes ux-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ux-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.ux-modal-backdrop {
+  animation: ux-fade-in var(--dur-modal-in) var(--ease-out) both;
+}
+.ux-modal-panel {
+  animation: ux-modal-in var(--dur-modal-in) var(--ease-out) both;
+}
+
+/* Rolling headline swap: 200ms crossfade through subtle 2px blur */
+@keyframes ux-headline-swap {
+  from {
+    opacity: 0.25;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+  }
+}
+.ux-headline-swap {
+  animation: ux-headline-swap var(--dur-swap) var(--ease-out) both;
+}
+
+/* Respect prefers-reduced-motion: opacity & color only, no movement/scale/blur */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+  }
+  .ux-press:active:not(:disabled) {
+    transform: none;
+  }
+  .ux-modal-panel {
+    animation-name: ux-fade-in;
+    animation-duration: var(--dur-fast);
+  }
+  .ux-headline-swap {
+    animation-name: ux-fade-in;
+    animation-duration: var(--dur-fast);
+  }
 }
